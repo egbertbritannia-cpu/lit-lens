@@ -80,7 +80,7 @@ def create_or_update_library_record(
     existing: LibraryRecord | None = None
     if norm_doi:
         existing = db.execute(
-            select(LibraryRecord).where(doi_matches(norm_doi))
+            select(LibraryRecord).where(doi_matches(norm_doi, db))
         ).scalar_one_or_none()
 
     incoming_year: int | None = data.get("year")

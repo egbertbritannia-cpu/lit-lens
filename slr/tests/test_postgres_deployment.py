@@ -31,12 +31,19 @@ def test_postgres_bootstrap_workspace_dashboard_and_import(tmp_path: Path):
                 files={"file": ("cloud.csv", b"Title,DOI\nPostgres paper,10.1000/pg\n", "text/csv")},
                 data={"enrich": "false", "add_to_project": "true"})
             assert response.status_code == 200, response.text
+            assert response.json()["status"] == "done", response.text
             with create_session_factory(engine)() as db:
                 record = db.scalar(select(LibraryRecord))
                 assert record is not None
+                record.authors = ["Cloud Researcher"]
+                record.alternate_dois = ["10.1000/alias"]
                 # Exercise JSON provenance and unlinked legacy-paper aggregation together.
                 db.add(Paper(project_id=project_id, title="Legacy", title_norm="legacy"))
                 db.commit()
+            for params in ({"q": "Cloud Researcher"}, {"q": "10.1000/alias"}, {"doi": "10.1000/alias"}):
+                result = client.get("/api/v1/library/search", params=params)
+                assert result.status_code == 200, result.text
+                assert result.json()["total"] == 1, result.text
             dashboard = client.get(f"/api/v1/projects/{project_id}/dashboard")
             assert dashboard.status_code == 200, dashboard.text
             assert dashboard.json()["total_papers"] == 2

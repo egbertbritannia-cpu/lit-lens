@@ -83,7 +83,7 @@ def register_search_paper(db: Session, paper: Paper) -> None:
     record = None
     if paper.doi:
         record = db.execute(select(LibraryRecord).where(
-            doi_matches(paper.doi)
+            doi_matches(paper.doi, db)
         )).scalar_one_or_none()
     if record is None:
         record = LibraryRecord(

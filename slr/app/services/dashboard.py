@@ -67,7 +67,7 @@ def _unlinked_active_paper_filter(db: Session) -> ColumnElement[bool]:
         .where(LibraryRecord.doi.is_not(None))
     )
     if db.get_bind().dialect.name == "postgresql":
-        provenance = func.json_array_elements(ProjectPaperLink.provenance_json).table_valued("value").alias("provenance")
+        provenance = func.json_array_elements(ProjectPaperLink.provenance_json).table_valued("value").render_derived(name="provenance")
         raw_id = func.coalesce(provenance.c.value.op("->>")("review_paper_id"),
                                provenance.c.value.op("->>")("migrated_from_paper_id"))
         linked_paper_id = case((raw_id.op("~")(r"^[0-9]+$"), cast(raw_id, Integer)), else_=None)

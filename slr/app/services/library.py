@@ -36,7 +36,7 @@ from app.schemas import (
 from app.services.normalize import normalize_doi, normalize_title
 from app.services.import_parser import validate_doi
 from app.services.papers_compat import ensure_paper_for_link
-from app.services.library_identity import doi_matches
+from app.services.library_identity import doi_matches, json_text_values
 from app.services.pdf_availability import pdf_is_available, session_data_dir
 from app.services.duplicate_pairs import marked_duplicate_pairs
 
@@ -138,18 +138,18 @@ def search_library(
 
     norm_doi = normalize_doi(doi)
     if doi and norm_doi:
-        query = query.where(doi_matches(norm_doi))
+        query = query.where(doi_matches(norm_doi, db))
     elif doi:
         query = query.where(LibraryRecord.doi == doi.strip().lower())
 
     if q and q.strip():
         raw_q = q.strip()
         norm_q = normalize_title(raw_q)
-        author_values = func.json_each(LibraryRecord.authors).table_valued("value").alias("author_values")
+        author_values = json_text_values(db, LibraryRecord.authors, "author_values")
         author_match = exists(select(1).select_from(author_values).where(
             author_values.c.value.ilike(f"%{raw_q}%")
         ))
-        alias_values = func.json_each(LibraryRecord.alternate_dois).table_valued("value").alias("alias_values")
+        alias_values = json_text_values(db, LibraryRecord.alternate_dois, "alias_values")
         alias_match = exists(select(1).select_from(alias_values).where(alias_values.c.value.ilike(f"%{raw_q}%")))
         if norm_q:
             query = query.where(
@@ -314,7 +314,7 @@ def update_library_record(
         if norm_doi is not None and norm_doi != rec.doi:
             conflict = db.execute(
                 select(LibraryRecord).where(
-                    doi_matches(norm_doi),
+                    doi_matches(norm_doi, db),
                     LibraryRecord.id != rec.id,
                 )
             ).scalar_one_or_none()
@@ -361,7 +361,7 @@ def update_library_record(
     except IntegrityError:
         db.rollback()
         conflict = db.execute(select(LibraryRecord).where(
-            doi_matches(norm_doi), LibraryRecord.id != record_id
+            doi_matches(norm_doi, db), LibraryRecord.id != record_id
         )).scalar_one_or_none() if "doi" in body.model_fields_set and norm_doi else None
         if conflict is None:
             raise
