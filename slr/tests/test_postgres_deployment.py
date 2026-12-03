@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.config import Settings
 from app.db import Base, create_db_engine, create_session_factory
 from app.main import create_app
-from app.models import LibraryRecord, Paper
+from app.models import LibraryRecord, Paper, Project
 
 URL = os.getenv("TEST_POSTGRES_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_POSTGRES_URL is only set for an isolated test database")
@@ -51,3 +51,54 @@ def test_postgres_bootstrap_workspace_dashboard_and_import(tmp_path: Path):
     finally:
         Base.metadata.drop_all(engine)
         engine.dispose()
+
+
+def test_sqlite_cloud_migration_preserves_files_links_and_sequences(tmp_path: Path, monkeypatch):
+    from scripts import migrate_cloud
+
+    source_url = f"sqlite:///{(tmp_path / 'source.db').as_posix()}"
+    source = create_db_engine(source_url)
+    target = create_db_engine(URL)
+    Base.metadata.drop_all(target)
+    Base.metadata.create_all(target)
+    Base.metadata.create_all(source)
+    pdf = tmp_path / "old.pdf"
+    pdf.write_bytes(b"%PDF-1.4 migration fixture")
+    uploaded = []
+
+    def fake_upload(settings, content, destination, mime):
+        uploaded.append(content)
+        return "drive://migrated_pdf"
+
+    monkeypatch.setattr(migrate_cloud, "save_file", fake_upload)
+    settings = Settings(database_url=URL, data_dir=tmp_path, storage_backend="google_drive")
+    try:
+        with create_session_factory(source)() as db:
+            db.add(Project(id=7, name="Existing research"))
+            db.flush()
+            db.add(Paper(id=12, project_id=7, title="Original", title_norm="original", pdf_path=str(pdf)))
+            db.flush()
+            db.add(Paper(id=3, project_id=7, title="Duplicate", title_norm="duplicate", possible_duplicate_of=12, pdf_path=str(pdf)))
+            db.commit()
+        assert migrate_cloud.migrate(source_url, settings)["papers"] == 2
+        assert uploaded == []
+        counts = migrate_cloud.migrate(source_url, settings, apply=True)
+        assert counts["projects"] == 1
+        assert uploaded == [pdf.read_bytes()]
+        with create_session_factory(target)() as db:
+            assert db.get(Paper, 3).possible_duplicate_of == 12
+            assert db.get(Paper, 12).pdf_path == "drive://migrated_pdf"
+            new_project = Project(name="After migration")
+            db.add(new_project)
+            db.flush()
+            assert new_project.id > 7
+            db.rollback()
+        with pytest.raises(ValueError, match="not empty"):
+            migrate_cloud.migrate(source_url, settings, apply=True)
+        with create_session_factory(source)() as db:
+            assert db.get(Paper, 12).pdf_path == str(pdf)
+        assert pdf.is_file()
+    finally:
+        Base.metadata.drop_all(target)
+        source.dispose()
+        target.dispose()
