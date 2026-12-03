@@ -1,0 +1,43 @@
+# Secrets and account credentials
+.env
+.env.*
+!.env.example
+!*.env.example
+*credentials*.json
+*client_secret*.json
+*token*.json
+
+# Local data and downloaded literature
+slr/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+*.pdf
+
+# Dependencies and build/test output
+node_modules/
+.venv/
+.next/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+*.log
+test-results/
+playwright-report/
+.playwright-cli/
+.taste-skill/
+.vercel/
+
+# Local tooling unrelated to application deployment
+superpowers/
+open-sdlc-skills/
+desktop.ini
+.DS_Store
+.agents/
+.codex/
+backups/
+*.zip

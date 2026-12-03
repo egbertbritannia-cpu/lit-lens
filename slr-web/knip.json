@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "project": ["src/**/*.{ts,tsx,css}", "e2e/**/*.ts", "*.{ts,mjs}"],
+  "ignore": ["src/lib/api/schema.d.ts"]
+}

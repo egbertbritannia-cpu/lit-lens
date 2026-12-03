@@ -1,0 +1,53 @@
+name: LitLens cloud checks
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: litlens
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: litlens_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U litlens -d litlens_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: slr
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install uv
+      - run: uv sync --frozen
+      - name: Migrate disposable PostgreSQL database
+        env:
+          DATABASE_URL: postgresql://litlens:test-only-password@localhost:5432/litlens_test
+        run: uv run alembic upgrade head
+      - name: Backend tests including real PostgreSQL
+        env:
+          TEST_POSTGRES_URL: postgresql://litlens:test-only-password@localhost:5432/litlens_test
+        run: uv run pytest -q
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: slr-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: slr-web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --testTimeout=20000
+      - run: npm run build

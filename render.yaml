@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: litlens-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: slr
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATA_DIR
+        value: /tmp/litlens
+      - key: STORAGE_BACKEND
+        value: google_drive
+      - key: REQUIRE_API_KEY
+        value: "true"
+      - key: API_ACCESS_KEY
+        generateValue: true
+      - key: GOOGLE_DRIVE_FOLDER_ID
+        sync: false
+      - key: GOOGLE_DRIVE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_DRIVE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_DRIVE_REFRESH_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: MAX_PDF_SIZE_MB
+        value: "3"
+      - key: CORS_ORIGINS
+        value: '[]'
