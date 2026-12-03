@@ -98,8 +98,10 @@ Render sẽ tạo project mặc định lúc khởi động.
 1. Render → New Blueprint → chọn repo `egbertbritannia-cpu/lit-lens` và nhánh triển khai.
 2. Render đọc `render.yaml` ở gốc repo: Docker service Free, region Singapore,
    thư mục nguồn `slr`. Chỉ chạy **1 worker / 1 instance**.
-3. Điền `DATABASE_URL`, bốn biến `GOOGLE_DRIVE_*`, `GEMINI_API_KEY` nếu dùng AI,
-   và `GEMINI_MODEL` là model có quyền sử dụng trong tài khoản AI Studio.
+3. Điền `DATABASE_URL` và bốn biến `GOOGLE_DRIVE_*`. Nếu dùng AI, thêm
+   `GEMINI_API_KEY` trong Environment của service và chọn `GEMINI_MODEL` có quyền
+   sử dụng trong tài khoản AI Studio. Blueprint không yêu cầu khóa AI khi triển khai;
+   các chức năng quản lý paper và PDF vẫn dùng được khi chưa cấu hình AI.
 4. `API_ACCESS_KEY` được Render sinh tự động. Giữ lại giá trị này để đưa vào Vercel.
 5. Deploy; kiểm tra `https://TEN-API.onrender.com/health` có `status: ok`.
    Các endpoint khác phải trả 401 nếu gọi không có `x-litlens-api-key`.

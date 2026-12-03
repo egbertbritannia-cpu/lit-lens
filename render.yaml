@@ -27,10 +27,8 @@ services:
         sync: false
       - key: GOOGLE_DRIVE_REFRESH_TOKEN
         sync: false
-      - key: GEMINI_API_KEY
-        sync: false
       - key: GEMINI_MODEL
-        sync: false
+        value: gemini-2.5-flash
       - key: MAX_PDF_SIZE_MB
         value: "3"
       - key: CORS_ORIGINS
