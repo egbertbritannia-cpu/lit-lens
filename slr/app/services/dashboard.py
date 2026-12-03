@@ -64,7 +64,7 @@ def _unlinked_active_paper_filter(db: Session) -> ColumnElement[bool]:
     doi_links = (
         select(ProjectPaperLink.project_id, LibraryRecord.doi)
         .join(LibraryRecord, LibraryRecord.id == ProjectPaperLink.library_record_id)
-        .where(LibraryRecord.doi.is_not(None))
+        .where(LibraryRecord.doi == Paper.doi, ProjectPaperLink.project_id == Paper.project_id)
     )
     if db.get_bind().dialect.name == "postgresql":
         provenance = func.json_array_elements(ProjectPaperLink.provenance_json).table_valued("value").render_derived(name="provenance")
@@ -86,7 +86,7 @@ def _unlinked_active_paper_filter(db: Session) -> ColumnElement[bool]:
     return (
         Paper.deleted_at.is_(None)
         & ~tuple_(Paper.project_id, Paper.id).in_(paper_links)
-        & (Paper.doi.is_(None) | ~tuple_(Paper.project_id, Paper.doi).in_(doi_links))
+        & ~doi_links.exists()
     )
 
 
@@ -564,7 +564,11 @@ def _count_duplicate_suspects(db: Session, project_id: int) -> tuple[int, int]:
             continue
         if (2.0 * min(la, lb) / (la + lb)) < _MIN_LENGTH_RATIO:
             continue
-        if fuzz.ratio(rec_a.title_norm, rec_b.title_norm) < 67.5:
+        # Indel similarity is an upper bound for SequenceMatcher. Account for
+        # the year bonus before running the more expensive exact comparison.
+        year_bonus = 1.1 if rec_a.year is not None and rec_a.year == rec_b.year else 1.0
+        minimum_ratio = 100 * _SIMILARITY_THRESHOLD / year_bonus
+        if fuzz.ratio(rec_a.title_norm, rec_b.title_norm) < minimum_ratio:
             continue
         score = _pair_title_similarity(
             rec_a.title_norm, rec_a.year, rec_b.title_norm, rec_b.year
