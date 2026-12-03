@@ -43,6 +43,8 @@ jobs:
           from app.services import dashboard
           original = dashboard.get_dashboard_stats
           def measured(*args, **kwargs):
+              if args[1] != 3:
+                  return original(*args, **kwargs)
               profiler = cProfile.Profile()
               result = profiler.runcall(original, *args, **kwargs)
               pstats.Stats(profiler).sort_stats('cumulative').print_stats(18)
