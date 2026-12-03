@@ -530,7 +530,12 @@ def test_dashboard_performance_2000_records_under_200ms(
     finally:
         engine.dispose()
 
-    # Warm up connection pool once, then measure both 2000-record projects
+    # Collect cycles from constructing thousands of ORM fixtures before timing
+    # requests. Otherwise GC for test setup can run inside an unrelated request.
+    import gc
+    gc.collect()
+
+    # Measure both 2000-record projects with the same strict 200 ms budget.
     t0 = time.perf_counter()
     r1 = client.get(f"/api/v1/projects/{pid_papers}/dashboard")
     elapsed_papers_ms = (time.perf_counter() - t0) * 1000.0
