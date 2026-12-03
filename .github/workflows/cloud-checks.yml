@@ -35,6 +35,21 @@ jobs:
         env:
           TEST_POSTGRES_URL: postgresql://litlens:test-only-password@localhost:5432/litlens_test
         run: uv run pytest -q
+      - name: Diagnose dashboard performance on failure
+        if: failure()
+        run: |
+          uv run python - <<'PY'
+          import cProfile, pstats, pytest
+          from app.services import dashboard
+          original = dashboard.get_dashboard_stats
+          def measured(*args, **kwargs):
+              profiler = cProfile.Profile()
+              result = profiler.runcall(original, *args, **kwargs)
+              pstats.Stats(profiler).sort_stats('cumulative').print_stats(18)
+              return result
+          dashboard.get_dashboard_stats = measured
+          pytest.main(['tests/test_dashboard.py::test_dashboard_performance_2000_records_under_200ms', '-q', '-s', '--tb=no'])
+          PY
   frontend:
     runs-on: ubuntu-latest
     defaults:
