@@ -5782,6 +5782,11 @@
       },
       "HealthServices": {
         "properties": {
+          "storage_configured": {
+            "type": "boolean",
+            "title": "Storage Configured",
+            "default": true
+          },
           "gemini_configured": {
             "type": "boolean",
             "title": "Gemini Configured"

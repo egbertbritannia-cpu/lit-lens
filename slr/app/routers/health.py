@@ -36,6 +36,7 @@ def health_check(request: Request, db: Session = Depends(get_db)) -> HealthRespo
 
     writable = _check_data_dir_writable(settings.data_dir)
     services = HealthServices(
+        storage_configured=settings.storage_configured,
         gemini_configured=bool(settings.gemini_api_key and settings.gemini_api_key.strip()),
         openalex_polite_pool=bool(settings.openalex_email and settings.openalex_email.strip()),
         unpaywall_configured=bool(

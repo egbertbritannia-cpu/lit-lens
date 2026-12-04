@@ -100,11 +100,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if resolved_settings.require_api_key and not resolved_settings.api_access_key:
             raise ValueError("REQUIRE_API_KEY requires API_ACCESS_KEY")
-        if resolved_settings.storage_backend == "google_drive" and not all((
-            resolved_settings.google_drive_client_id, resolved_settings.google_drive_client_secret,
-            resolved_settings.google_drive_refresh_token, resolved_settings.google_drive_folder_id,
-        )):
-            raise ValueError("Google Drive storage requires OAuth credentials and folder ID")
         resolved_settings.data_dir.mkdir(parents=True, exist_ok=True)
         engine = create_db_engine(resolved_settings.database_url)
         Base.metadata.create_all(bind=engine)

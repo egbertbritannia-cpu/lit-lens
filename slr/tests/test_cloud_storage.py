@@ -117,3 +117,17 @@ def test_cloud_api_requires_secret_but_health_is_public(tmp_path):
         assert client.get("/api/v1/projects").status_code == 401
         assert client.get("/api/v1/projects", headers={"x-litlens-api-key": "wrong"}).status_code == 401
         assert client.get("/api/v1/projects", headers={"x-litlens-api-key": "server-secret"}).status_code == 200
+
+
+def test_missing_drive_credentials_allow_metadata_but_never_fall_back_to_disk(tmp_path):
+    settings = Settings(database_url=f"sqlite:///{(tmp_path / 'pending.db').as_posix()}",
+                        data_dir=tmp_path / "data", storage_backend="google_drive")
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/health").json()["services"]["storage_configured"] is False
+        project_id = client.get("/api/v1/projects").json()[0]["id"]
+        response = client.post(f"/api/v1/projects/{project_id}/imports/pdf?add_to_project=true",
+            files={"file": ("pending.pdf", b"%PDF-1.4 pending configuration", "application/pdf")})
+        assert response.status_code == 503, response.text
+        assert response.json()["code"] == "DRIVE_NOT_CONFIGURED"
+        assert client.get("/api/v1/library/search").json()["total"] == 0
+        assert not list(settings.data_dir.rglob("*.pdf"))

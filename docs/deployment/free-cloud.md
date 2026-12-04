@@ -106,6 +106,16 @@ Render sẽ tạo project mặc định lúc khởi động.
 5. Deploy; kiểm tra `https://TEN-API.onrender.com/health` có `status: ok`.
    Các endpoint khác phải trả 401 nếu gọi không có `x-litlens-api-key`.
 
+Có thể triển khai phần metadata trước khi cấp quyền Drive: giữ
+`STORAGE_BACKEND=google_drive` và bổ sung OAuth sau. API vẫn phục vụ project/paper;
+`/health` trả `services.storage_configured: false`. Upload file trả 503
+`DRIVE_NOT_CONFIGURED` và không ghi file xuống ổ tạm. Chỉ nghiệm thu lưu trữ PDF
+khi đã kết nối Drive và kiểm tra upload, đọc lại sau restart.
+
+Khi triển khai bằng CLI, có thể dùng secret file `litlens.env` trên Render và đặt
+`LITLENS_ENV_FILE=/etc/secrets/litlens.env`; cả API và Alembic đọc cùng file này.
+Không commit secret file hoặc đưa bí mật vào tham số dòng lệnh.
+
 Mặc định cloud giới hạn file 3 MB để phù hợp giới hạn request/response qua Vercel
 Functions. File lớn cần luồng upload/download trực tiếp có phân quyền hoặc backend
 public có session riêng; không chỉ tăng `MAX_PDF_SIZE_MB` rồi giả định proxy sẽ nhận.

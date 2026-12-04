@@ -1149,6 +1149,11 @@ export interface components {
         };
         /** HealthServices */
         HealthServices: {
+            /**
+             * Storage Configured
+             * @default true
+             */
+            storage_configured: boolean;
             /** Gemini Configured */
             gemini_configured: boolean;
             /** Openalex Polite Pool */

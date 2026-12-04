@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -9,7 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=os.getenv("LITLENS_ENV_FILE", ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -36,6 +37,13 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
+
+    @property
+    def storage_configured(self) -> bool:
+        return self.storage_backend == "local" or all((
+            self.google_drive_folder_id, self.google_drive_client_id,
+            self.google_drive_client_secret, self.google_drive_refresh_token,
+        ))
 
     @property
     def effective_unpaywall_email(self) -> str | None:

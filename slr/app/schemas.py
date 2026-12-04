@@ -13,6 +13,7 @@ class ErrorResponse(BaseModel):
 
 
 class HealthServices(BaseModel):
+    storage_configured: bool = True
     gemini_configured: bool
     openalex_polite_pool: bool
     unpaywall_configured: bool
