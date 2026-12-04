@@ -50,7 +50,7 @@ def main() -> None:
         "access_type": "offline", "prompt": "consent", "state": state,
     })
     webbrowser.open(url)
-    server.timeout = 180
+    server.timeout = 600
     try:
         server.handle_request()
     finally:
