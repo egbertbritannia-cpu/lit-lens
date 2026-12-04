@@ -1,0 +1,14 @@
+*
+!slr-web
+!slr-web/**
+slr-web/node_modules/**
+slr-web/node_modules
+slr-web/.next/**
+slr-web/.next
+slr-web/.env*
+slr-web/.vercel/**
+slr-web/.vercel
+slr-web/test-results/**
+slr-web/playwright-report/**
+slr-web/.playwright-cli/**
+slr-web/*.tsbuildinfo
